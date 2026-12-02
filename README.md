@@ -1,24 +1,34 @@
-# MERCI under source bias and hidden target modes
+# MERCI under systematic source bias and multimodal target distributions
 
-## Results from five runs
+MERCI is a method for source-free domain adaptation in regression. It uses stochastic predictions from a pretrained regressor to estimate a histogram for each target input. The histogram then supplies a pseudo-label for adaptation. This study asks whether that process can correct a systematic error in the source predictions and whether the histogram can recover two plausible outcomes for the same input.
 
-On California Housing (Far Bay → Near Bay), adaptation increased RMSE for all five seeds in this independent implementation. The table shows five-seed means in source-standardized response units. R² is dimensionless.
+The experiments use an independent implementation of the published algorithms. The authors’ repository contained only a README at the revision examined. [Original paper](https://proceedings.mlr.press/v306/xu26i.html) · [Official repository at the inspected revision](https://github.com/xugezheng/MERCI_SFDAR/tree/a99fcc8270a79207b4c14bd18f3ee361654acc27)
 
-| Model | MAE | RMSE | R² |
-|---|---:|---:|---:|
-| source | 0.507 | 0.672 | 0.620 |
-| MERCI | 0.582 | 0.767 | 0.502 |
-| MERCI-R | 0.577 | 0.765 | 0.506 |
+## California Housing benchmark
 
-[Per-seed benchmark scores](results/benchmark.csv) · [Standard deviations and 95% intervals](results/benchmark_summary.csv)
+We trained on Far Bay districts and adapted to Near Bay districts using unlabeled target features. The source baseline was close to the published result. In this implementation, MERCI increased RMSE in all five seeds. The mean paired increase was 0.096, with a 95% confidence interval of [0.024, 0.167]. The published study reported a decrease.
 
-Across 27 synthetic conditions, MERCI retained the full injected additive offset to numerical precision at all four tested bias levels. In the balanced mixture with separation 2 and noise SD 0.12, it recovered both peaks in 0 of 1,920 held-out inputs.
+| Model | Published RMSE | Study RMSE | Study MAE | Study R² |
+|---|---:|---:|---:|---:|
+| Unadapted source | 0.684 | 0.672 | 0.507 | 0.620 |
+| MERCI | 0.635 | 0.767 | 0.582 | 0.502 |
+| MERCI-R | 0.634 | 0.765 | 0.577 | 0.506 |
 
-[Offset by seed](results/injected_offset.csv) · [Synthetic results](results/summary.csv) · [Paired method comparisons](results/paired.csv) · [Raw run files](results/)
+Study values are means across five seeds. MAE and RMSE use source-standardized house values. Published values come from Table 2 of the paper. [Per-seed scores](results/benchmark.csv) · [Standard deviations and confidence intervals](results/benchmark_summary.csv)
 
-## Reproduce the runs
+## Controlled experiments
 
-Run the following commands in this directory with Python 3.12.14. The completed experiment used a local arm64 Mac, CPU PyTorch, one Torch thread and one OpenBLAS thread. The package versions appear in requirements.txt.
+The synthetic study covers 27 conditions across five seeds. Each seed has 512 source examples, 256 target adaptation examples and 384 held-out target examples. Only the supervised oracle uses target labels for training.
+
+**Systematic source bias.** We applied additive, multiplicative and input-dependent errors to source predictions. We also trained separate source models on biased responses. For additive offsets of −1, −0.5, +0.5 and +1 target standard deviations, we compared each adapted model with the zero-offset model from the same seed. Adaptation retained the full imposed offset in all 20 comparisons, even when total prediction error fell. [Paired offset measurements](results/injected_offset.csv)
+
+**Multimodal target responses.** We varied the separation, weights and variance of two Gaussian components, as well as the shift in the input distribution. With equally weighted modes separated by 2 response units and a within-mode standard deviation of 0.12, MERCI recovered both peaks for 0 of 1,920 held-out inputs at a sensor shift of 0.4. Its mean test RMSE changed by −0.004 relative to the source model, with a paired 95% confidence interval of [−0.036, 0.027]. In this condition, the conditional mean lies halfway between the peaks. [Synthetic results](results/summary.csv) · [Paired method comparisons](results/paired.csv)
+
+The [research report](REPORT.md) documents the reconstruction choices, metric definitions, ablations and limits of the five-seed study. [Figures](figures/) · [Raw results](results/)
+
+## Reproduction
+
+The experiments ran on an Arm64 Mac with Python 3.12.14 and CPU PyTorch. Run these commands from the repository root.
 
 ```sh
 python3.12 -m venv .venv
@@ -30,25 +40,4 @@ python synthetic.py
 python analyze.py
 ```
 
-The analysis script generates an optional offline report in your working directory. Browse the [committed figures](figures/) on GitHub. Read [the research report](REPORT.md) for definitions, uncertainty and conclusions. The [LinkedIn paragraph](LinkedIn.md) can be used separately.
-
-The included data file is sufficient for all runs. To restore it, download [housing.csv](https://raw.githubusercontent.com/ageron/handson-ml2/master/datasets/housing/housing.csv). Its SHA-256 is `8a3727f4cf54ac1a327f69b1d5b4db54c5834ea81c6e4efc0d163300022a685e`. Benchmark provenance also uses the [SSA split and configuration](https://github.com/kzkadc/regression-tta/tree/c1c72f19b1018ad76d2e63897d53ea652228ac43). The official MERCI checkout in upstream is unmodified. To restore that directory, clone [the official repository](https://github.com/xugezheng/MERCI_SFDAR) and check out commit a99fcc8270a79207b4c14bd18f3ee361654acc27.
-
-| File | Purpose |
-|---|---|
-| config.json | Seeds, sample sizes, training durations, parameter sweeps and main MERCI settings |
-| method.py | Model, source training, dropout, histograms, adaptation and ablations |
-| benchmark.py | California Housing, Far Bay to Near Bay |
-| synthetic.py | Generator, bias interventions, unlabeled adaptation and supervised oracle |
-| evaluate.py | Distribution scores, bin probabilities, calibration and peak matching |
-| analyze.py | Seed summaries, paired differences, plots and offline HTML |
-| results/benchmark.csv | One benchmark result per seed and method |
-| results/scores_*.csv | Final evaluation, one row per condition, method and seed |
-| results/stages_*.csv | MERCI trajectories, including epoch zero |
-| results/examples_11.csv | Conditional bin masses and selections for three fixed input positions |
-| results/summary.csv | Synthetic metric means, sample SDs and 95% intervals |
-| results/paired.csv | Seed-paired differences from source and MERCI |
-| results/injected_offset.csv | Signed excess over the zero-bias run, before and after adaptation |
-| figures/ | Vector PDF and SVG for each figure |
-
-The analysis reads five fixed seeds. Rerunning the scripts replaces their output files. A blank metric denotes an undefined or inapplicable quantity. An infinite raw NLL denotes a zero-density observation.
+The benchmark uses the included California Housing data and follows the geographic split in the SSA implementation. The synthetic script generates its data from the configured seeds. [Housing data](data/housing.csv) · [SSA benchmark protocol](https://github.com/kzkadc/regression-tta/tree/c1c72f19b1018ad76d2e63897d53ea652228ac43) · [Experiment configuration](config.json) · [Dependency versions](requirements.txt)
