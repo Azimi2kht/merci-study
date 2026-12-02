@@ -1,4 +1,22 @@
-# Reproduce the MERCI study
+# MERCI under source bias and hidden target modes
+
+## Results from five runs
+
+On California Housing (Far Bay → Near Bay), adaptation increased RMSE for all five seeds in this independent implementation. The table shows five-seed means in source-standardized response units. R² is dimensionless.
+
+| Model | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| source | 0.507 | 0.672 | 0.620 |
+| MERCI | 0.582 | 0.767 | 0.502 |
+| MERCI-R | 0.577 | 0.765 | 0.506 |
+
+[Per-seed benchmark scores](results/benchmark.csv) · [Standard deviations and 95% intervals](results/benchmark_summary.csv)
+
+Across 27 synthetic conditions, MERCI retained the full injected additive offset to numerical precision at all four tested bias levels. In the balanced mixture with separation 2 and noise SD 0.12, it recovered both peaks in 0 of 1,920 held-out inputs.
+
+[Offset by seed](results/injected_offset.csv) · [Synthetic results](results/summary.csv) · [Paired method comparisons](results/paired.csv) · [Raw run files](results/)
+
+## Reproduce the runs
 
 Run the following commands in this directory with Python 3.12.14. The completed experiment used a local arm64 Mac, CPU PyTorch, one Torch thread and one OpenBLAS thread. The package versions appear in requirements.txt.
 
@@ -12,7 +30,7 @@ python synthetic.py
 python analyze.py
 ```
 
-Open [the interactive report](index.html) locally. Its figures and controls work offline. Read [the research report](REPORT.md) for definitions, uncertainty and conclusions. The [LinkedIn paragraph](LinkedIn.md) can be used separately.
+The analysis script generates an optional offline report in your working directory. Browse the [committed figures](figures/) on GitHub. Read [the research report](REPORT.md) for definitions, uncertainty and conclusions. The [LinkedIn paragraph](LinkedIn.md) can be used separately.
 
 The included data file is sufficient for all runs. To restore it, download [housing.csv](https://raw.githubusercontent.com/ageron/handson-ml2/master/datasets/housing/housing.csv). Its SHA-256 is `8a3727f4cf54ac1a327f69b1d5b4db54c5834ea81c6e4efc0d163300022a685e`. Benchmark provenance also uses the [SSA split and configuration](https://github.com/kzkadc/regression-tta/tree/c1c72f19b1018ad76d2e63897d53ea652228ac43). The official MERCI checkout in upstream is unmodified. To restore that directory, clone [the official repository](https://github.com/xugezheng/MERCI_SFDAR) and check out commit a99fcc8270a79207b4c14bd18f3ee361654acc27.
 
